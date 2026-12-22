@@ -120,6 +120,19 @@ body.editor .addbtn{display:block}
 .spin{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid #C27A3E;font-size:13px;line-height:20px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .leaflet-popup-content{font-family:"KoPub Dotum",sans-serif;font-size:13px;margin:10px 12px}
 .leaflet-popup-content a{color:#4F5D2F;font-weight:700}
+.menu{margin-top:10px;background:var(--soft);border-radius:10px;padding:10px 12px}
+.menu .mh{font-size:.8rem;font-weight:700;color:var(--accent2);margin:10px 0 4px}
+.menu .mh:first-child{margin-top:0}
+.menu .mi{display:flex;justify-content:space-between;gap:10px;padding:7px 0 3px;border-top:1px dashed var(--line)}
+.menu .mh + .mi,.menu .mi:first-child{border-top:0}
+.menu .mk{font-weight:700;font-size:.98rem}
+.menu .mo{display:block;font-weight:500;font-size:.78rem;color:var(--muted)}
+.menu .mp{flex-shrink:0;font-weight:700;color:var(--accent)}
+.menu .md{font-size:.8rem;color:var(--muted);margin:0 0 4px}
+details.dict summary{cursor:pointer;font-weight:700;color:var(--accent);list-style:none}
+details.dict summary::-webkit-details-marker{display:none}
+details.dict summary::after{content:" ▾";color:var(--muted)}
+details.dict[open] summary::after{content:" ▴"}
 footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
 </style>
 </head>
@@ -178,6 +191,9 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
   <section id="tab-info" class="hide info">
     <div class="section-title">여행 정보</div>
     <div id="infoList"></div>
+    <div class="card"><details class="dict"><summary>🍽️ 그리스 음식 메뉴 사전</summary>
+      <div class="small muted" style="margin-top:6px">그리스 식당 메뉴판에 자주 나오는 음식과 낱말이에요. 한국어 (영어, 그리스어) 순서예요.</div>
+      <div class="menu" id="dictMenu"></div></details></div>
     <div class="card"><h3>🕐 시차</h3><div class="txt">아테네가 한국보다 7시간 느려요.
 아테네 낮 12시 = 한국 저녁 7시</div></div>
     <div class="card editonly hide" id="backupCard">
@@ -227,6 +243,9 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
   </div>
   <div class="f" id="pLocBox"></div>
   <div class="f"><label>메모</label><textarea id="pMemo" placeholder="예: 오징어튀김 맛집, 월요일 휴무"></textarea></div>
+  <div class="f"><label>메뉴 (한국어 번역 · Claude가 번역해 준 글을 그대로 붙여넣으면 돼요)</label><textarea id="pMenu" style="min-height:120px" placeholder="[메인]
+연어 스테이크 (Grilled salmon, Σολομός σχάρας) — €18
+· 구운 연어에 채소 곁들임"></textarea></div>
   <div class="sheetbtns"><button class="btn" data-close>취소</button><button class="btn main" id="pSave">저장</button></div>
 </div></div>
 
@@ -335,6 +354,100 @@ const RECS = [
   {day:"2027-02-10", type:"restaurant", name:"타베르나 바코스 (Vakhos)", q:"Vakhos, Delphi", memo:"델피, 계곡 전망 · 아라호바 포르마엘라 치즈 구이"},
   {day:"2027-02-10", type:"restaurant", name:"타베르나 디온 (Dion)", q:"Taverna Dion, Delphi", memo:"델피에서 리뷰가 많은 인기 타베르나"}
 ];
+
+/* ───────── 그리스 음식 메뉴 사전 ───────── */
+const MENU_DICT = `[전채·샐러드]
+그릭 샐러드 (Greek salad, Χωριάτικη σαλάτα)
+· 토마토·오이·양파·올리브에 페타 치즈
+차지키 (Tzatziki, Τζατζίκι)
+· 요거트·오이·마늘 소스, 빵에 찍어 먹어요
+타라모살라타 (Fish roe dip, Ταραμοσαλάτα)
+· 생선알을 섞은 분홍빛 크림 딥
+멜리차노살라타 (Eggplant dip, Μελιτζανοσαλάτα)
+· 구운 가지로 만든 딥
+파바 (Yellow split pea purée, Φάβα)
+· 노란 완두콩을 곱게 간 것
+돌마데스 (Stuffed vine leaves, Ντολμάδες)
+· 포도잎에 쌀을 싸서 찐 것
+사가나키 (Fried cheese, Σαγανάκι)
+· 치즈를 노릇하게 지진 것
+스파나코피타 (Spinach pie, Σπανακόπιτα)
+· 시금치와 페타 치즈를 넣은 파이
+티로피타 (Cheese pie, Τυρόπιτα)
+· 치즈 파이
+호르타 (Boiled greens, Χόρτα)
+· 데친 나물에 올리브유·레몬
+감자튀김 (French fries, Πατάτες τηγανητές)
+[고기 요리]
+수블라키 (Souvlaki, Σουβλάκι)
+· 꼬치구이 (돼지고기·닭고기)
+기로스 (Gyros, Γύρος)
+· 돌려 구운 고기를 얇게 썬 것, 피타빵에 싸 먹어요
+무사카 (Moussaka, Μουσακάς)
+· 가지·다진 고기·화이트소스를 겹쳐 구운 오븐 요리
+파스티치오 (Pastitsio, Παστίτσιο)
+· 마카로니로 만든 그리스식 라자냐
+비프테키 (Greek burger patty, Μπιφτέκι)
+· 함박스테이크 같은 고기 패티
+케프테데스 (Meatballs, Κεφτεδάκια)
+· 미트볼
+양갈비 (Lamb chops, Παϊδάκια)
+클레프티코 (Lamb kleftiko, Κλέφτικο)
+· 양고기를 오래 익힌 오븐 찜
+스티파도 (Beef stew, Στιφάδο)
+· 작은 양파를 넣은 소고기 찜
+게미스타 (Stuffed vegetables, Γεμιστά)
+· 토마토·피망 속에 밥을 채워 구운 것
+[해산물]
+오징어 튀김 (Fried calamari, Καλαμαράκια τηγανητά)
+문어 구이 (Grilled octopus, Χταπόδι σχάρας)
+새우 사가나키 (Shrimp saganaki, Γαρίδες σαγανάκι)
+· 토마토·페타 치즈 소스에 익힌 새우
+정어리 구이 (Grilled sardines, Σαρδέλες σχάρας)
+오늘의 생선 (Fish of the day, Ψάρι ημέρας)
+· 무게(kg)로 값을 매기는 경우가 많아요. 주문 전에 값을 물어보세요
+[디저트·음료]
+꿀 요거트 (Yogurt with honey, Γιαούρτι με μέλι)
+바클라바 (Baklava, Μπακλαβάς)
+· 견과류를 넣은 얇은 겹겹 파이, 꿀시럽
+루쿠마데스 (Honey doughnuts, Λουκουμάδες)
+· 꿀을 뿌린 작은 도넛
+갈락토부레코 (Custard pie, Γαλακτομπούρεκο)
+· 커스터드 크림 파이
+그리스 커피 (Greek coffee, Ελληνικός καφές)
+· 진하고 바닥에 가루가 남아요
+프레도 에스프레소 (Freddo espresso, Φρέντο εσπρέσο)
+· 얼음 넣은 차가운 에스프레소
+하우스 와인 (House wine, Κρασί χύμα)
+물 (Water, Νερό)
+[메뉴판에 자주 나오는 낱말]
+구운 (Grilled, σχάρας)
+튀긴 (Fried, τηγανητό)
+오븐에 구운 (Baked, φούρνου)
+삶은 (Boiled, βραστό)
+돼지고기 (Pork, χοιρινό)
+닭고기 (Chicken, κοτόπουλο)
+소고기 (Beef, μοσχάρι)
+양고기 (Lamb, αρνί)
+생선 (Fish, ψάρι)
+1인분 (Portion, μερίδα)
+1kg당 가격 (Per kilo, το κιλό)`;
+
+function menuHtml(text){
+  const out=[];
+  String(text||"").split(/\r?\n/).forEach(raw=>{
+    const line=raw.trim(); if(!line) return;
+    let m;
+    if((m=line.match(/^\[(.+)\]$/))) { out.push(`<div class="mh">${esc(m[1])}</div>`); return; }
+    if(/^[·•\-]/.test(line)) { out.push(`<div class="md">${esc(line.replace(/^[·•\-]\s*/,""))}</div>`); return; }
+    let name=line, price="";
+    if((m=line.match(/^(.*?)\s*[—–]\s*(.+)$/))) { name=m[1]; price=m[2]; }
+    let ko=name, orig="";
+    if((m=name.match(/^(.*?)\s*\((.+)\)\s*$/))) { ko=m[1]; orig=m[2]; }
+    out.push(`<div class="mi"><div><span class="mk">${esc(ko)}</span>${orig?`<span class="mo">${esc(orig)}</span>`:""}</div>${price?`<div class="mp">${esc(price)}</div>`:""}</div>`);
+  });
+  return out.join("");
+}
 
 /* ───────── 상태 ───────── */
 let items = DEFAULT_ITEMS.slice(), places = [], info = structuredClone(DEFAULT_INFO);
@@ -477,12 +590,14 @@ function renderSaved(){
       <div class="itime">${TYPE_NAME[p.type]||""}${p.day?` · ${dayLabel(p.day)} 갈 예정`:""}</div>
       <div class="ititle">${esc(p.name)}</div>
       ${p.memo?`<div class="imemo">${esc(p.memo)}</div>`:""}
-      <div class="btns"><a class="btn main" href="${gDir(p)}" target="_blank" rel="noopener">🧭 길찾기</a><a class="btn" href="${gView(p)}" target="_blank" rel="noopener">구글지도에서 보기</a></div>
+      <div class="btns"><a class="btn main" href="${gDir(p)}" target="_blank" rel="noopener">🧭 길찾기</a><a class="btn" href="${gView(p)}" target="_blank" rel="noopener">구글지도에서 보기</a>${p.menu?`<button class="btn" data-menu="${p.id}">📖 메뉴 보기</button>`:""}</div>
+      ${p.menu?`<div class="menu hide" id="menu-${p.id}">${menuHtml(p.menu)}</div>`:""}
       ${editedHtml(p)}
       <div class="ed"><button class="btn" data-pact="edit" data-id="${p.id}">수정</button><button class="btn warn" data-pact="del" data-id="${p.id}">삭제</button></div>
     </div></div></div>`).join("")
     : `<div class="nomap">${places.length?"이 종류로 찜한 곳이 없어요.":"아직 찜한 곳이 없어요."}</div>`;
   $("#savedList").querySelectorAll("[data-pact]").forEach(b=>b.onclick=()=>placeAction(b.dataset.pact,b.dataset.id));
+  $("#savedList").querySelectorAll("[data-menu]").forEach(b=>b.onclick=()=>{ const el=$("#menu-"+b.dataset.menu); const open=el.classList.toggle("hide"); b.textContent=open?"📖 메뉴 보기":"📖 메뉴 접기"; });
   // 추천 후보 (편집자만)
   $("#recBox").classList.toggle("hide",!isEditor);
   if(isEditor){
@@ -525,6 +640,7 @@ function renderInfo(){
   $("#infoList").querySelectorAll("[data-infocancel]").forEach(b=>b.onclick=()=>renderInfo());
   $("#infoList").querySelectorAll("[data-infosave]").forEach(b=>b.onclick=()=>saveInfo(b.dataset.infosave));
   $("#backupCard").classList.toggle("hide",!isEditor);
+  if(!$("#dictMenu").innerHTML) $("#dictMenu").innerHTML=menuHtml(MENU_DICT);
   const lb=localStorage.getItem("lastBackupAt");
   $("#lastBackup").textContent= lb ? `마지막 백업: ${fmtKST(+lb)}` : "아직 이 기기에서 백업한 적이 없어요.";
 }
@@ -700,6 +816,7 @@ function openPlace(p, pre){
   $("#pType").value=s.type||"restaurant";
   $("#pDay").innerHTML=dayOptions(true); $("#pDay").value=s.day||"";
   $("#pMemo").value=s.memo||"";
+  $("#pMenu").value=s.menu||"";
   openSheet("#placeSheet");
   const init = p ? {name:p.name,lat:p.lat,lng:p.lng} : (pre ? {name:pre.name} : null);
   getPlacePlace=makePicker($("#pLocBox"), init, pre?"가게 이름과 위치 (아래 찾은 결과 중 맞는 곳을 눌러주세요)":"가게 이름과 위치", pre?.q);
@@ -707,7 +824,7 @@ function openPlace(p, pre){
 $("#addPlaceBtn").onclick=()=>openPlace(null);
 $("#pSave").onclick=async()=>{
   const loc=getPlacePlace(); if(!loc||!loc.name){ toast("가게 이름을 적어주세요"); return; }
-  const data={name:loc.name, type:$("#pType").value, day:$("#pDay").value, memo:$("#pMemo").value.trim(), ...stamp()};
+  const data={name:loc.name, type:$("#pType").value, day:$("#pDay").value, memo:$("#pMemo").value.trim(), menu:$("#pMenu").value.trim(), ...stamp()};
   if(hasLoc(loc)){ data.lat=loc.lat; data.lng=loc.lng; } else { data.lat=null; data.lng=null; }
   try{ await setDoc(doc(placesCol, editingPlace?.id || ("p"+Date.now().toString(36))), data); closeSheets(); toast("저장했어요"); }
   catch(e){ toast("저장하지 못했어요: "+(e.code||e.message)); }

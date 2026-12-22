@@ -1,5 +1,5 @@
 // 인터넷이 끊겨도 일정 화면이 열리게 해 주는 작은 도우미
-const CACHE = "family-trip-v2";
+const CACHE = "family-trip-v3";
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./img/icon-192.png", "./img/apple-touch-icon.png", "./img/favicon-32.png"];
 const LIB_HOSTS = ["unpkg.com", "www.gstatic.com", "cdn.jsdelivr.net"];
 
