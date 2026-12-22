@@ -167,6 +167,14 @@ details.dict[open] summary::after{content:" ▴"}
 .show .sbtns button{flex:1;padding:13px;border-radius:12px;font-size:1rem;font-weight:700;border:1px solid var(--line2);background:var(--card)}
 .show .sbtns .say{background:var(--accent);border-color:var(--accent);color:#fff}
 .show .ssrc{font-size:.72rem;color:var(--muted);margin-top:6px}
+.gthumb{flex-shrink:0;width:64px;height:64px;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--line);cursor:pointer}
+html.big .gthumb{width:76px;height:76px}
+.gthumb img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.gthumb.on img{opacity:1}
+.guide{margin-top:10px;background:var(--soft);border-radius:10px;padding:10px 12px;font-size:.92rem;line-height:1.7}
+.guide img{width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-bottom:8px;display:block;background:var(--line)}
+.guide .gsrc{font-size:.72rem;color:var(--muted);margin-top:6px}
+.guide .gsrc a{color:var(--muted)}
 footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
 </style>
 </head>
@@ -591,6 +599,42 @@ function myName(){ return user ? ((user.displayName||"").trim() || (user.email||
 function stamp(){ return {by:myName(), at:Date.now()}; }
 function sortedDay(d){ return items.filter(i=>i.date===d).sort((a,b)=> PERIODS.indexOf(a.period)-PERIODS.indexOf(b.period) || (a.time&&b.time ? a.time.localeCompare(b.time) : 0) || a.order-b.order); }
 
+/* ───────── 일정 설명 (사진 + 간단한 설명) ───────── */
+const GUIDES = [
+  {id:"plaka", m:/플라카/, w:"Plaka", t:"아크로폴리스 북동쪽 기슭에 있는 아테네에서 가장 오래된 동네예요. 좁은 골목을 따라 오래된 집, 기념품 가게, 타베르나(그리스식 식당)가 모여 있어요. 언덕 쪽 '아나피오티카' 골목은 섬마을처럼 하얀 집들이 옹기종기 붙어 있어서 사진 찍기 좋아요."},
+  {id:"monastiraki", m:/모나스티라키/, w:"Monastiraki", t:"지하철역 바로 앞 광장이에요. 이름은 광장 옆 작은 수도원(판다나사 성당)에서 왔어요. 주변 골목은 골동품·기념품을 파는 벼룩시장이고, 광장에는 18세기에 지어진 옛 모스크도 남아 있어요. 수블라키 가게가 몰려 있고, 근처 옥상에서는 아크로폴리스가 잘 보여요."},
+  {id:"evzones", m:/근위병|무명용사/, w:"Evzones", t:"국회의사당 앞 무명용사비를 지키는 근위병 '에브조네스'의 교대식이에요. 술 달린 빨간 신발과 주름치마(푸스타넬라) 차림으로 다리를 높이 들며 천천히 걷는 게 특징이에요. 치마 주름 400개는 오스만 제국 지배 400년을 뜻한다고 해요. 교대는 매시 정각에 하고, 일요일 오전 11시에는 군악대와 함께 정식 교대식이 열려요."},
+  {id:"nam", m:/고고학박물관/, w:"National Archaeological Museum, Athens", t:"그리스에서 가장 큰 고고학 박물관이에요. 미케네에서 나온 '아가멤논의 황금 가면', 바다 속에서 건져 올린 청동 신상(포세이돈 또는 제우스), 말 탄 소년 청동상, 고대의 천문 계산기 '안티키티라 기계'가 꼭 볼 만해요."},
+  {id:"stadium", m:/파나티나이코|경기장/, w:"Panathenaic Stadium", t:"전부 대리석으로 지은 경기장이에요. 고대 경기장 자리에 다시 지었고, 1896년 첫 근대 올림픽 개막식이 열린 곳이에요. 지금도 올림픽 성화를 개최국에 넘겨주는 행사가 여기서 열려요. 관중석에 올라가 앉아볼 수 있어요."},
+  {id:"zappeion", m:/자피온/, w:"Zappeion", t:"국립정원 옆에 있는 신고전주의 양식 건물이에요. 1888년에 완공됐고, 1896년 첫 근대 올림픽 때는 펜싱 경기장으로 쓰였어요. 지금은 회의나 전시가 열리고, 앞마당이 넓어서 산책하기 좋아요."},
+  {id:"garden", m:/국립정원/, w:"National Garden, Athens", t:"국회의사당 뒤쪽에 있는 큰 정원이에요. 1840년대에 아말리아 왕비가 왕실 정원으로 만들었고, 지금은 누구나 무료로 들어갈 수 있어요. 큰 나무 그늘, 연못의 오리와 거북이가 있어서 걷다가 쉬어 가기 좋아요."},
+  {id:"acropolis", m:/아크로폴리스 투어|^아크로폴리스$/, w:"Acropolis of Athens", t:"아테네 한가운데 바위 언덕 위의 고대 성역이에요. 기원전 5세기에 아테나 여신을 모신 파르테논 신전, 여인상 기둥으로 유명한 에레크테이온, 작은 니케 신전, 정문 프로필라이아가 세워졌어요. 유네스코 세계유산이에요. 계단과 반질반질한 대리석 길이 많아서 미끄럽지 않은 편한 신발이 좋아요."},
+  {id:"acromuseum", m:/아크로폴리스 박물관/, w:"Acropolis Museum", t:"아크로폴리스에서 나온 유물을 모아 2009년에 문을 연 박물관이에요. 바닥 유리 아래로 고대 아테네 집터가 보여요. 맨 위층에서는 파르테논 신전의 조각을 실제 배치대로 늘어놓았고, 창밖으로 진짜 파르테논이 보여요. 에레크테이온의 진짜 여인상 기둥(카리아티드)도 여기 있어요."},
+  {id:"hadrian", m:/하드리아누스/, w:"Arch of Hadrian (Athens)", t:"서기 131~132년쯤 로마 황제 하드리아누스를 기려 세운 대리석 문이에요. 한쪽 면에는 '여기는 테세우스의 옛 도시 아테네', 반대쪽에는 '여기는 하드리아누스의 도시'라고 새겨져 있어요. 바로 뒤에 거대한 올림피아 제우스 신전 기둥들이 서 있어요."},
+  {id:"koukaki", m:/쿠카키/, w:"Koukaki", t:"아크로폴리스 박물관 남쪽의 조용한 주택가예요. 현지 사람들이 가는 카페와 식당이 많아서 관광지보다 편안한 분위기예요. 필로파포스 언덕 산책로가 가까워서 저녁에 아크로폴리스 야경을 보러 가기도 좋아요."}
+];
+function guideFor(it){ const key=`${it.title||""} ${it.place?.name||""}`; return GUIDES.find(g=>g.m.test(it.title||"")||g.m.test(it.place?.name||"")||g.m.test(key)); }
+const GUIDE_CACHE_KEY="guideImg_v1";
+async function loadGuideImages(){
+  let cache={}; try{ cache=JSON.parse(localStorage.getItem(GUIDE_CACHE_KEY)||"{}"); }catch(e){}
+  const apply=()=>{
+    document.querySelectorAll(".gthumb[data-g]").forEach(b=>{ const c=cache[b.dataset.g]; if(c){ b.querySelector("img").src=c.src; b.classList.add("on"); } });
+    document.querySelectorAll(".guide[data-g]").forEach(d=>{ const c=cache[d.dataset.g]; if(c){ const im=d.querySelector("img"); if(im&&!im.src) im.src=c.src; const a=d.querySelector(".gsrc a"); if(a) a.href=c.page; } });
+  };
+  apply();
+  const need=GUIDES.filter(g=>!cache[g.id]); if(!need.length) return;
+  try{
+    const r=await fetch(`https://en.wikipedia.org/w/api.php?format=json&origin=*&action=query&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=480&titles=${encodeURIComponent(need.map(g=>g.w).join("|"))}`);
+    const js=await r.json(); const q=js.query||{}; const map={};
+    (q.normalized||[]).forEach(n=>map[n.from]=n.to); (q.redirects||[]).forEach(n=>map[n.from]=n.to);
+    const pages=Object.values(q.pages||{});
+    need.forEach(g=>{ let t=map[g.w]||g.w; t=map[t]||t; const pg=pages.find(x=>x.title===t);
+      if(pg&&pg.thumbnail) cache[g.id]={src:pg.thumbnail.source, page:"https://en.wikipedia.org/wiki/"+encodeURIComponent(pg.title.replace(/ /g,"_"))}; });
+    localStorage.setItem(GUIDE_CACHE_KEY,JSON.stringify(cache));
+  }catch(e){ console.warn(e); }
+  apply();
+}
+
 /* ───────── 보여주기 문장 ───────── */
 const PHRASES = [
   ["인사", [
@@ -781,24 +825,30 @@ function renderPlan(){
       prev=it;
     }
     const p=it.place;
+    const gd=guideFor(it);
     html+=`<div class="card"><div class="ihead"><div class="num${loc?"":" none"}">${loc?n:"·"}</div><div class="ibody">
       ${it.time?`<div class="itime">${timeHtml(it)}</div>`:""}
       <div class="ititle">${esc(it.title)}</div>
       ${p&&p.name&&p.name!==it.title?`<div class="iplace">📍 ${esc(p.name)}</div>`:""}
       ${it.memo?`<div class="imemo">${esc(it.memo)}</div>`:""}
-      ${p&&(loc||p.name)?`<div class="btns">
+      ${gd?`<div class="guide hide" id="guide-${it.id}" data-g="${gd.id}"><img alt="${esc(it.title)} 사진">${esc(gd.t)}<div class="gsrc">사진: <a target="_blank" rel="noopener">위키백과</a></div></div>`:""}
+      ${gd||(p&&(loc||p.name))?`<div class="btns">`:""}${gd?`<button class="btn" data-guide="${it.id}">ⓘ 설명 보기</button>`:""}${p&&(loc||p.name)?`
         <a class="btn main" href="${gDir(p)}" target="_blank" rel="noopener">🧭 길찾기</a>
         ${loc?`<a class="btn" href="${gNear(p,"restaurants")}" target="_blank" rel="noopener">🍴 주변 식당</a>
-        <a class="btn" href="${gNear(p,"cafe")}" target="_blank" rel="noopener">☕ 주변 카페</a>`:""}
-      </div>`:""}
+        <a class="btn" href="${gNear(p,"cafe")}" target="_blank" rel="noopener">☕ 주변 카페</a>`:""}`:""}${gd||(p&&(loc||p.name))?`</div>`:""}
       ${editedHtml(it)}
       <div class="ed"><button class="btn" data-act="up" data-id="${it.id}">▲ 위로</button><button class="btn" data-act="down" data-id="${it.id}">▼ 아래로</button><button class="btn" data-act="edit" data-id="${it.id}">수정</button><button class="btn warn" data-act="del" data-id="${it.id}">삭제</button></div>
-    </div></div></div>`;
+    </div>${gd?`<button class="gthumb" data-g="${gd.id}" data-guide="${it.id}" aria-label="${esc(it.title)} 설명 보기"><img alt=""></button>`:""}</div></div>`;
   }
   if(!list.length) html=`<div class="nomap">이날은 아직 일정이 없어요.</div>`;
   $("#planList").innerHTML=html;
   $("#dayMeta").textContent= total>0 ? `이동 ${distText(total)} (직선)` : "";
   $("#planList").querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>itemAction(b.dataset.act,b.dataset.id));
+  $("#planList").querySelectorAll("[data-guide]").forEach(b=>b.onclick=()=>{
+    const box=$("#guide-"+b.dataset.guide); if(!box) return; const hidden=box.classList.toggle("hide");
+    $("#planList").querySelectorAll(`.btn[data-guide="${b.dataset.guide}"]`).forEach(x=>x.textContent=hidden?"ⓘ 설명 보기":"ⓘ 설명 접기");
+  });
+  loadGuideImages();
 
   // 지도
   const showSaved=$("#showSaved").checked;
