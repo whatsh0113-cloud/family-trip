@@ -167,6 +167,11 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
     </div>
     <button class="addbtn" id="addPlaceBtn">+ 찜한 곳 추가</button>
     <div id="savedList"></div>
+    <div id="recBox" class="hide">
+      <div class="section-title" style="margin-top:22px">추천 후보</div>
+      <div class="small muted" style="margin-bottom:6px">날짜별 동선 근처에서 고른 후보예요. 편집 모드에서만 보여요. 마음에 드는 곳은 [찜하기]를 누르면 위 '찜한 곳'에 담겨서 가족도 볼 수 있어요. 영업시간·휴무는 가기 전에 구글지도에서 한 번 더 확인해 주세요.</div>
+      <div id="recList"></div>
+    </div>
   </section>
 
   <!-- 정보 -->
@@ -303,6 +308,33 @@ const INFO_HINT = {
   emergency:"주그리스 대한민국 대사관, 숙소 전화, 가족 연락처",
   memo:"그 밖에 알아둘 것"
 };
+
+/* ───────── 추천 후보 (2026-12-22 조사) ───────── */
+const RECS = [
+  {day:"2027-02-06", type:"restaurant", name:"디오도스 아르케아스 아고라스 (Diodos Archaias Agoras)", q:"Diodos Archaias Agoras, Athens", memo:"고대 아고라 입구 옆, 아크로폴리스가 보이는 식당 · 저녁 전망 후보"},
+  {day:"2027-02-06", type:"restaurant", name:"티시오 뷰 (Thissio View)", q:"Thissio View, Apostolou Pavlou, Athens", memo:"옥상에서 아크로폴리스·리카비토스 전망 · 저녁 전망 후보"},
+  {day:"2027-02-06", type:"restaurant", name:"올드 타베르나 오브 프사라 (Psarra)", q:"Psarra, Erechtheos, Athens", memo:"1898년부터 이어온 플라카 타베르나, 아크로폴리스 전망 · 저녁 전망 후보"},
+  {day:"2027-02-06", type:"restaurant", name:"플라타노스 타베르나 (Platanos)", q:"Platanos, Diogenous, Athens", memo:"1932년부터 이어온 플라카 전통 타베르나"},
+  {day:"2027-02-06", type:"restaurant", name:"타나시스 (O Thanasis)", q:"Thanasis, Mitropoleos, Athens", memo:"모나스티라키 1964년 수블라키 가게, 요거트 케밥이 유명"},
+  {day:"2027-02-06", type:"cafe", name:"루쿠마데스 (Lukumades)", q:"Lukumades, Athens", memo:"그리스식 꿀 도넛 디저트"},
+  {day:"2027-02-06", type:"cafe", name:"멜리나 카페 (Melina Cafe)", q:"Melina Cafe, Lysiou, Athens", memo:"플라카의 빈티지 분위기 카페"},
+  {day:"2027-02-06", type:"cafe", name:"트리스트라토 (Tristrato)", q:"Tristrato, Adrianou, Athens", memo:"아드리아누 거리 커피·디저트 카페"},
+  {day:"2027-02-06", type:"cafe", name:"A for Athens (루프톱 바)", q:"A for Athens, Miaouli, Athens", memo:"모나스티라키 광장 옥상, 해 질 녘 아크로폴리스 전망 (칵테일 바)"},
+  {day:"2027-02-07", type:"cafe", name:"국립고고학박물관 정원 카페", q:"National Archaeological Museum, Athens", memo:"박물관 바로 옆 정원 카페, 관람 뒤 쉬어 가기"},
+  {day:"2027-02-07", type:"restaurant", name:"코스타스 수블라키 (Kostas)", q:"Kostas, Agias Irinis, Athens", memo:"아기아 이리니 성당 앞 작은 수블라키 가게"},
+  {day:"2027-02-07", type:"cafe", name:"르 그레케 젤라또 (Le Greche)", q:"Le Greche, Athens", memo:"신타그마 근처 젤라또 가게"},
+  {day:"2027-02-07", type:"cafe", name:"아리스톤 베이커리 (Ariston)", q:"Ariston, Voulis, Athens", memo:"신타그마 근처 오래된 파이·빵집"},
+  {day:"2027-02-08", type:"restaurant", name:"스트로피 (Strofi)", q:"Strofi, Rovertou Galli, Athens", memo:"1975년부터, 그리스·지중해 음식 · 아크로폴리스 투어 뒤 점심 후보"},
+  {day:"2027-02-08", type:"cafe", name:"타키스 베이커리 (Takis Bakery)", q:"Takis Bakery, Koukaki, Athens", memo:"쿠카키 빵집, 참깨빵 쿨루리·시금치 파이"},
+  {day:"2027-02-08", type:"restaurant", name:"디바 피자 (Diva Pizza)", q:"Diva, Drakou, Athens", memo:"아크로폴리스 박물관에서 100m, 40년 가까이 된 이탈리아 식당"},
+  {day:"2027-02-08", type:"restaurant", name:"마니 마니 (Mani Mani)", q:"Mani Mani, Falirou, Athens", memo:"쿠카키, 흔한 타베르나보다 다양한 그리스 요리"},
+  {day:"2027-02-09", type:"restaurant", name:"일리아스 생선 타베르나 (Ilias)", q:"Ilias, Sounio", memo:"포세이돈 신전 바로 아래, 바다와 신전이 보이는 생선 요리집"},
+  {day:"2027-02-09", type:"restaurant", name:"시르타키 (Syrtaki)", q:"Syrtaki, Sounio", memo:"신전에서 2.5km, 생선 요리로 소문난 곳"},
+  {day:"2027-02-10", type:"restaurant", name:"토 추칼리 (To Tsoukali)", q:"Tsoukali, Arachova", memo:"아라호바에서 가장 오래된 타베르나(100년 넘음), 산골 전통 음식"},
+  {day:"2027-02-10", type:"restaurant", name:"다사르기리스 (Dasargyris)", q:"Dasargyris, Arachova", memo:"아라호바 한가운데 오래된 타베르나"},
+  {day:"2027-02-10", type:"restaurant", name:"타베르나 바코스 (Vakhos)", q:"Vakhos, Delphi", memo:"델피, 계곡 전망 · 아라호바 포르마엘라 치즈 구이"},
+  {day:"2027-02-10", type:"restaurant", name:"타베르나 디온 (Dion)", q:"Taverna Dion, Delphi", memo:"델피에서 리뷰가 많은 인기 타베르나"}
+];
 
 /* ───────── 상태 ───────── */
 let items = DEFAULT_ITEMS.slice(), places = [], info = structuredClone(DEFAULT_INFO);
@@ -451,6 +483,24 @@ function renderSaved(){
     </div></div></div>`).join("")
     : `<div class="nomap">${places.length?"이 종류로 찜한 곳이 없어요.":"아직 찜한 곳이 없어요."}</div>`;
   $("#savedList").querySelectorAll("[data-pact]").forEach(b=>b.onclick=()=>placeAction(b.dataset.pact,b.dataset.id));
+  // 추천 후보 (편집자만)
+  $("#recBox").classList.toggle("hide",!isEditor);
+  if(isEditor){
+    const savedNames=new Set(places.map(p=>p.name));
+    let rh="", lastDay=null;
+    RECS.forEach((r,i)=>{
+      if(savedFilter!=="all" && r.type!==savedFilter) return;
+      if(r.day!==lastDay){ rh+=`<div class="period">${dayLabel(r.day)}</div>`; lastDay=r.day; }
+      const done=savedNames.has(r.name);
+      rh+=`<div class="card"><div class="ihead"><div class="num none" style="background:var(--accent2-soft)">${TYPE_ICON[r.type]}</div><div class="ibody">
+        <div class="ititle">${esc(r.name)}</div><div class="imemo">${esc(r.memo)}</div>
+        <div class="btns">${done?`<span class="btn" style="color:var(--accent)">✓ 찜함</span>`:`<button class="btn main" data-rec="${i}">♡ 찜하기</button>`}
+        <a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.q)}" target="_blank" rel="noopener">구글지도에서 보기</a></div>
+      </div></div></div>`;
+    });
+    $("#recList").innerHTML=rh||`<div class="nomap">이 종류의 추천 후보가 없어요.</div>`;
+    $("#recList").querySelectorAll("[data-rec]").forEach(b=>b.onclick=()=>{ const r=RECS[+b.dataset.rec]; openPlace(null,{name:r.name,type:r.type,day:r.day,memo:r.memo,q:r.q}); });
+  }
   if(!map2) map2=makeMap("map2");
   if(layer2) layer2.remove();
   layer2=L.layerGroup().addTo(map2);
@@ -550,7 +600,7 @@ async function seedIfEmpty(){
 }
 
 /* ───────── 장소 고르기 (일정·찜한 곳 공통) ───────── */
-function makePicker(box, initial, label){
+function makePicker(box, initial, label, autoQuery){
   let cur = initial ? {...initial} : null; let pm=null, mk=null;
   box.innerHTML=`<label>${label}</label>
     <input class="pkName" placeholder="장소 이름 (예: 아크로폴리스 박물관)" value="${esc(cur?.name||"")}">
@@ -569,8 +619,7 @@ function makePicker(box, initial, label){
     pm.on("click",e=>place(e.latlng.lat,e.latlng.lng));
     setTimeout(()=>pm.invalidateSize(),120);
   },50);
-  q(".pkFind").onclick=async()=>{
-    const name=q(".pkName").value.trim(); if(!name){ toast("장소 이름을 먼저 적어주세요"); return; }
+  const doFind=async(name)=>{
     q(".pkRes").innerHTML=`<div class="small muted">찾는 중…</div>`;
     try{
       const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gr&accept-language=ko,en&q=${encodeURIComponent(name)}`);
@@ -580,6 +629,8 @@ function makePicker(box, initial, label){
       q(".pkRes").querySelectorAll("button").forEach(b=>b.onclick=()=>{ const x=js[+b.dataset.i]; place(x.lat,x.lon); q(".pkRes").innerHTML=""; });
     }catch(e){ q(".pkRes").innerHTML=`<div class="small muted">찾기에 실패했어요. 지도를 직접 눌러주세요.</div>`; }
   };
+  q(".pkFind").onclick=()=>{ const name=q(".pkName").value.trim(); if(!name){ toast("장소 이름을 먼저 적어주세요"); return; } doFind(name); };
+  if(autoQuery) setTimeout(()=>doFind(autoQuery),300);
   q(".pkLink").oninput=()=>{
     const v=q(".pkLink").value.trim(); if(!v) return;
     const m=v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
@@ -643,14 +694,15 @@ async function itemAction(act,id){
 
 /* ───────── 찜한 곳 추가·수정·삭제 ───────── */
 let editingPlace=null, getPlacePlace=null;
-function openPlace(p){
-  editingPlace=p||null;
-  $("#placeSheetTitle").textContent = p ? "찜한 곳 수정" : "찜한 곳 추가";
-  $("#pType").value=p?.type||"restaurant";
-  $("#pDay").innerHTML=dayOptions(true); $("#pDay").value=p?.day||"";
-  $("#pMemo").value=p?.memo||"";
+function openPlace(p, pre){
+  editingPlace=p||null; const s=p||pre||{};
+  $("#placeSheetTitle").textContent = p ? "찜한 곳 수정" : (pre ? "찜하기 · 위치 확인" : "찜한 곳 추가");
+  $("#pType").value=s.type||"restaurant";
+  $("#pDay").innerHTML=dayOptions(true); $("#pDay").value=s.day||"";
+  $("#pMemo").value=s.memo||"";
   openSheet("#placeSheet");
-  getPlacePlace=makePicker($("#pLocBox"), p?{name:p.name,lat:p.lat,lng:p.lng}:null, "가게 이름과 위치");
+  const init = p ? {name:p.name,lat:p.lat,lng:p.lng} : (pre ? {name:pre.name} : null);
+  getPlacePlace=makePicker($("#pLocBox"), init, pre?"가게 이름과 위치 (아래 찾은 결과 중 맞는 곳을 눌러주세요)":"가게 이름과 위치", pre?.q);
 }
 $("#addPlaceBtn").onclick=()=>openPlace(null);
 $("#pSave").onclick=async()=>{
