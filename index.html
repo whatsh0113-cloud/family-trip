@@ -597,6 +597,8 @@ function gBetween(a,b,mode){ return `https://www.google.com/maps/dir/?api=1&orig
 function editedHtml(o){ return o && o.at ? `<div class="edited">${esc(o.by||"")} · ${fmtKST(o.at)} 수정</div>` : ""; }
 function myName(){ return user ? ((user.displayName||"").trim() || (user.email||"").split("@")[0]) : ""; }
 function stamp(){ return {by:myName(), at:Date.now()}; }
+// 출발·도착일과 공항·비행기 일정에는 '주변 식당·카페' 버튼을 안 보여줌
+function noNearby(it){ return it.date==="2027-02-05" || it.date==="2027-02-12" || /공항|기내|✈️/.test(it.title||"") || /공항/.test(it.place?.name||""); }
 function sortedDay(d){ return items.filter(i=>i.date===d).sort((a,b)=> PERIODS.indexOf(a.period)-PERIODS.indexOf(b.period) || (a.time&&b.time ? a.time.localeCompare(b.time) : 0) || a.order-b.order); }
 
 /* ───────── 일정 설명 (사진 + 간단한 설명) ───────── */
@@ -844,7 +846,7 @@ function renderPlan(){
       ${gd?`<div class="guide hide" id="guide-${it.id}" data-g="${gd.id}"><img alt="${esc(it.title)} 사진">${esc(gd.t)}<div class="gsrc">사진: <a target="_blank" rel="noopener">위키백과·위키미디어 공용</a></div></div>`:""}
       ${gd||(p&&(loc||p.name))?`<div class="btns">`:""}${gd?`<button class="btn" data-guide="${it.id}">ⓘ 설명 보기</button>`:""}${p&&(loc||p.name)?`
         <a class="btn main" href="${gDir(p)}" target="_blank" rel="noopener">🧭 길찾기</a>
-        ${loc?`<a class="btn" href="${gNear(p,"restaurants")}" target="_blank" rel="noopener">🍴 주변 식당</a>
+        ${loc&&!noNearby(it)?`<a class="btn" href="${gNear(p,"restaurants")}" target="_blank" rel="noopener">🍴 주변 식당</a>
         <a class="btn" href="${gNear(p,"cafe")}" target="_blank" rel="noopener">☕ 주변 카페</a>`:""}`:""}${gd||(p&&(loc||p.name))?`</div>`:""}
       ${editedHtml(it)}
       <div class="ed"><button class="btn" data-act="up" data-id="${it.id}">▲ 위로</button><button class="btn" data-act="down" data-id="${it.id}">▼ 아래로</button><button class="btn" data-act="edit" data-id="${it.id}">수정</button><button class="btn warn" data-act="del" data-id="${it.id}">삭제</button></div>
