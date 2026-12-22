@@ -31,7 +31,7 @@
 html{font-size:16px;-webkit-text-size-adjust:100%}
 html.big{font-size:19px}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:"KoPub Dotum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:500;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"KoPub Dotum",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",Roboto,"Noto Sans",sans-serif;font-weight:500;line-height:1.55;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:inherit}
@@ -141,6 +141,32 @@ details.dict summary{cursor:pointer;font-weight:700;color:var(--accent);list-sty
 details.dict summary::-webkit-details-marker{display:none}
 details.dict summary::after{content:" ▾";color:var(--muted)}
 details.dict[open] summary::after{content:" ▴"}
+.talkhint{color:var(--muted);font-size:.85rem;margin:-4px 0 10px}
+.foodbtn{width:100%;border:0;border-radius:var(--r);background:var(--accent);color:#fff;font-weight:700;padding:13px;font-size:1rem;margin-bottom:6px}
+.ph{display:flex;align-items:center;gap:10px;cursor:pointer}
+.ph .pk{font-weight:700;font-size:1.02rem}
+.ph .pp{font-size:.8rem;color:var(--muted)}
+.ph .pgk{font-size:.8rem;color:var(--accent)}
+.ph .go{margin-left:auto;color:var(--muted);font-size:1.1rem}
+.menu .mi[data-ko]{cursor:pointer}
+.show{position:fixed;inset:0;z-index:2500;background:#fff;display:none;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:calc(18px + env(safe-area-inset-top)) 20px calc(18px + env(safe-area-inset-bottom));overflow:auto}
+.show.on{display:flex}
+.show .shint{color:var(--muted);font-size:.9rem}
+.show .smain{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:560px;margin:auto 0}
+.show .simg{width:min(70vw,300px);height:min(42vw,190px);border-radius:14px;object-fit:cover;background:var(--soft)}
+.show .sg{font-size:clamp(2rem,9.5vw,3.4rem);font-weight:700;line-height:1.25;word-break:keep-all;color:var(--text)}
+.show .se{font-size:clamp(1.1rem,5vw,1.5rem);color:var(--accent);font-weight:700}
+.show .sq{font-size:clamp(2.4rem,11vw,3.6rem);font-weight:700;color:var(--accent2);line-height:1.1}
+.show .sorder{font-size:clamp(1.2rem,5.5vw,1.7rem);font-weight:700;margin-top:4px}
+.show .sorder small{display:block;font-size:.95rem;color:var(--accent);font-weight:500}
+.show .sk{font-size:1rem;color:var(--text);font-weight:700}
+.show .sp{font-size:.88rem;color:var(--muted)}
+.show .sctl{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0}
+.show .sctl button{width:52px;height:44px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:1.4rem}
+.show .sbtns{display:flex;gap:10px;width:100%;max-width:420px}
+.show .sbtns button{flex:1;padding:13px;border-radius:12px;font-size:1rem;font-weight:700;border:1px solid var(--line2);background:var(--card)}
+.show .sbtns .say{background:var(--accent);border-color:var(--accent);color:#fff}
+.show .ssrc{font-size:.72rem;color:var(--muted);margin-top:6px}
 footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
 </style>
 </head>
@@ -195,6 +221,15 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
     </div>
   </section>
 
+  <!-- 보여주기 -->
+  <section id="tab-talk" class="hide">
+    <div class="section-title">보여주기</div>
+    <div class="talkhint">문장을 누르면 화면에 크게 떠요. 직원에게 화면을 보여주거나 🔊를 눌러 들려주세요.</div>
+    <button class="foodbtn" id="foodBtn">🍽️ 음식 고르기 (사진 보고 주문)</button>
+    <div class="menu hide" id="foodMenu"></div>
+    <div id="talkList"></div>
+  </section>
+
   <!-- 정보 -->
   <section id="tab-info" class="hide info">
     <div class="section-title">여행 정보</div>
@@ -202,7 +237,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
     <div class="card"><details class="dict"><summary>🍽️ 그리스 음식 메뉴 사전</summary>
       <div class="small muted" style="margin-top:6px">그리스 식당 메뉴판에 자주 나오는 음식과 낱말이에요. 한국어 (영어, 그리스어) 순서예요.</div>
       <div class="menu" id="dictMenu"></div>
-      <div class="small muted" style="margin-top:6px">사진: 위키백과(Wikimedia Commons) · 사진을 누르면 출처가 열려요. 식당마다 실제 모양은 조금 다를 수 있어요.</div></details></div>
+      <div class="small muted" style="margin-top:6px">사진: 위키백과(Wikimedia Commons) · 음식을 누르면 '이거 주세요' 화면이 떠요. 식당마다 실제 모양은 조금 다를 수 있어요.</div></details></div>
     <div class="card"><h3>🕐 시차</h3><div class="txt">아테네가 한국보다 7시간 느려요.
 아테네 낮 12시 = 한국 저녁 7시</div></div>
     <div class="card editonly hide" id="backupCard">
@@ -223,6 +258,7 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
 <nav class="tabs">
   <button class="on" data-tab="plan"><span class="ic">🗓️</span>일정</button>
   <button data-tab="saved"><span class="ic">🍴</span>찜한 곳</button>
+  <button data-tab="talk"><span class="ic">💬</span>보여주기</button>
   <button data-tab="info"><span class="ic">ℹ️</span>정보</button>
 </nav>
 
@@ -257,6 +293,22 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
 · 구운 연어에 채소 곁들임"></textarea></div>
   <div class="sheetbtns"><button class="btn" data-close>취소</button><button class="btn main" id="pSave">저장</button></div>
 </div></div>
+
+<div class="show" id="showScreen" role="dialog" aria-modal="true">
+  <div class="shint">직원에게 보여주세요</div>
+  <div class="smain">
+    <img class="simg hide" id="sImg" alt="">
+    <div class="sg" id="sG"></div>
+    <div class="se" id="sE"></div>
+    <div class="sq hide" id="sQ"></div>
+    <div class="sorder hide" id="sOrder">Θα ήθελα αυτό, παρακαλώ<small>I'd like this, please</small></div>
+    <div class="sctl hide" id="sCtl"><button id="sMinus" aria-label="줄이기">−</button><span class="sp" id="sCtlLabel"></span><button id="sPlus" aria-label="늘리기">+</button></div>
+    <div class="sk" id="sK"></div>
+    <div class="sp" id="sP"></div>
+    <a class="ssrc hide" id="sSrc" target="_blank" rel="noopener">사진 출처: 위키백과</a>
+  </div>
+  <div class="sbtns"><button class="say" id="sSay">🔊 읽어주기</button><button id="sClose">닫기</button></div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -456,7 +508,7 @@ const DICT_WIKI = {
 const IMG_CACHE_KEY="dictImg_v1";
 async function loadDictImages(){
   let cache={}; try{ cache=JSON.parse(localStorage.getItem(IMG_CACHE_KEY)||"{}"); }catch(e){}
-  const apply=()=>document.querySelectorAll("#dictMenu .mimg[data-k]").forEach(a=>{ const c=cache[a.dataset.k]; if(c&&c.src){ a.href=c.page; a.querySelector("img").src=c.src; a.classList.add("on"); } });
+  const apply=()=>document.querySelectorAll(".menu .mimg[data-k]").forEach(a=>{ const c=cache[a.dataset.k]; if(c&&c.src){ a.querySelector("img").src=c.src; a.classList.add("on"); } });
   apply();
   const need=Object.keys(DICT_WIKI).filter(k=>!cache[k]);
   if(!need.length) return;
@@ -498,8 +550,8 @@ function menuHtml(text, withImg){
     if((m=line.match(/^(.*?)\s*[—–]\s*(.+)$/))) { name=m[1]; price=m[2]; }
     let ko=name, orig="";
     if((m=name.match(/^(.*?)\s*\((.+)\)\s*$/))) { ko=m[1]; orig=m[2]; }
-    const img = withImg && DICT_WIKI[ko] ? `<a class="mimg" data-k="${esc(ko)}" target="_blank" rel="noopener"><img alt="${esc(ko)} 사진" loading="lazy"></a>` : "";
-    out.push(`<div class="mi">${img}<div class="mt"><span class="mk">${esc(ko)}</span>${orig?`<span class="mo">${esc(orig)}</span>`:""}</div>${price?`<div class="mp">${esc(price)}</div>`:""}</div>`);
+    const img = withImg && DICT_WIKI[ko] ? `<span class="mimg" data-k="${esc(ko)}"><img alt="${esc(ko)} 사진" loading="lazy"></span>` : "";
+    out.push(`<div class="mi" role="button" tabindex="0" data-ko="${esc(ko)}" data-orig="${esc(orig)}">${img}<div class="mt"><span class="mk">${esc(ko)}</span>${orig?`<span class="mo">${esc(orig)}</span>`:""}</div>${price?`<div class="mp">${esc(price)}</div>`:""}</div>`);
   });
   return out.join("");
 }
@@ -537,6 +589,136 @@ function myName(){ return user ? ((user.displayName||"").trim() || (user.email||
 function stamp(){ return {by:myName(), at:Date.now()}; }
 function sortedDay(d){ return items.filter(i=>i.date===d).sort((a,b)=> PERIODS.indexOf(a.period)-PERIODS.indexOf(b.period) || (a.time&&b.time ? a.time.localeCompare(b.time) : 0) || a.order-b.order); }
 
+/* ───────── 보여주기 문장 ───────── */
+const PHRASES = [
+  ["인사", [
+    ["안녕하세요","Γεια σας","Hello","야 사스"],
+    ["감사합니다","Ευχαριστώ","Thank you","에프하리스토"],
+    ["실례합니다 / 죄송합니다","Συγγνώμη","Excuse me / Sorry","시그노미"],
+    ["네","Ναι","Yes","네"],
+    ["아니요","Όχι","No","오히"],
+    ["영어를 못해요","Δεν μιλάω αγγλικά","I don't speak English","덴 밀라오 앙글리카"],
+    ["한국에서 왔어요","Είμαστε από την Κορέα","We are from Korea","이마스테 아포 틴 코레아"]
+  ]],
+  ["식당", [
+    ["이거 주세요","Θα ήθελα αυτό, παρακαλώ","I'd like this, please","타 이텔라 아프토, 파라칼로","메뉴판의 음식을 손가락으로 가리키며"],
+    ["메뉴판 주세요","Τον κατάλογο, παρακαλώ","The menu, please","톤 카탈로고, 파라칼로"],
+    ["계산서 주세요","Τον λογαριασμό, παρακαλώ","The bill, please","톤 로가리아즈모, 파라칼로"],
+    ["물 주세요","Νερό, παρακαλώ","Water, please","네로, 파라칼로"],
+    ["TABLE"],
+    ["이거 빼 주세요","Χωρίς αυτό, παρακαλώ","Without this, please","호리스 아프토, 파라칼로","뺄 재료를 손가락으로 가리키며"],
+    ["포장해 주세요","Για πακέτο, παρακαλώ","To go, please","야 파케토, 파라칼로"],
+    ["카드 돼요?","Μπορώ να πληρώσω με κάρτα;","Can I pay by card?","보로 나 플리로소 메 카르타?"],
+    ["화장실 어디예요?","Πού είναι η τουαλέτα;","Where is the toilet?","푸 이네 이 투알레타?"],
+    ["맛있어요!","Πολύ νόστιμο!","Very tasty!","폴리 노스티모!"]
+  ]],
+  ["카페", [
+    ["아이스 아메리카노 주세요","Έναν αμερικάνο με πάγο, παρακαλώ","An iced americano, please","에난 아메리카노 메 파고, 파라칼로"],
+    ["설탕 없이 주세요","Χωρίς ζάχαρη, παρακαλώ","No sugar, please","호리스 자하리, 파라칼로"],
+    ["설탕도 넣어 주세요","Με ζάχαρη, παρακαλώ","With sugar, please","메 자하리, 파라칼로"],
+    ["우유 넣어 주세요","Με γάλα, παρακαλώ","With milk, please","메 갈라, 파라칼로"]
+  ]],
+  ["길·택시", [
+    ["이 주소로 가 주세요","Σε αυτή τη διεύθυνση, παρακαλώ","To this address, please","세 아프티 티 디에프틴시, 파라칼로","정보 탭의 '택시 기사님께 보여줄 주소'와 함께"],
+    ["여기서 세워 주세요","Σταματήστε εδώ, παρακαλώ","Stop here, please","스타마티스테 에도, 파라칼로"],
+    ["이거 어디예요?","Πού είναι αυτό;","Where is this?","푸 이네 아프토?","지도나 사진을 보여주며"],
+    ["지하철역 어디예요?","Πού είναι το μετρό;","Where is the metro?","푸 이네 토 메트로?"],
+    ["얼마예요?","Πόσο κάνει;","How much is it?","포소 카니?"]
+  ]],
+  ["쇼핑", [
+    ["이걸로 살게요","Θα το πάρω","I'll take it","타 토 파로"],
+    ["예약했어요","Έχουμε κράτηση","We have a reservation","에후메 크라티시"]
+  ]],
+  ["긴급", [
+    ["도와주세요!","Βοήθεια!","Help!","보이티아!"],
+    ["길을 잃었어요","Χάθηκα","I'm lost","하티카"],
+    ["경찰 불러 주세요","Καλέστε την αστυνομία","Please call the police","칼레스테 틴 아스티노미아"]
+  ]]
+];
+const TABLE_N = {2:["δύο","디오","two"],3:["τρεις","트리스","three"],4:["τέσσερις","테세리스","four"],5:["πέντε","펜데","five"],6:["έξι","엑시","six"]};
+const COUNT_GR = {2:"Δύο",3:"Τρία",4:"Τέσσερα",5:"Πέντε",6:"Έξι",7:"Επτά",8:"Οκτώ",9:"Εννιά"};
+function tableN(){ const n=+(localStorage.getItem("tableN")||4); return TABLE_N[n]?n:4; }
+function tablePhrase(n){ const t=TABLE_N[n]; return {k:`${n}명 자리 있어요?`, g:`Ένα τραπέζι για ${t[0]}, παρακαλώ`, e:`A table for ${t[2]}, please`, p:`에나 트라페지 야 ${t[1]}, 파라칼로`}; }
+
+function renderTalk(){
+  if($("#talkList").dataset.done) return;
+  let h="";
+  PHRASES.forEach(([cat,list],ci)=>{
+    h+=`<div class="period">${esc(cat)}</div>`;
+    if(cat==="긴급") h+=`<div class="small muted" style="margin:-2px 2px 6px">그리스 긴급 전화: 112</div>`;
+    list.forEach((r,ri)=>{
+      const o = r[0]==="TABLE" ? tablePhrase(tableN()) : {k:r[0],g:r[1],e:r[2],p:r[3],m:r[4]};
+      h+=`<div class="card ph" role="button" tabindex="0" data-ci="${ci}" data-ri="${ri}"><div><div class="pk">${esc(o.k)}</div><div class="pgk">${esc(o.g)}</div><div class="pp">${esc(o.p)}${o.m?` · ${esc(o.m)}`:""}</div></div><span class="go">›</span></div>`;
+    });
+  });
+  $("#talkList").innerHTML=h; $("#talkList").dataset.done="1";
+  $("#talkList").querySelectorAll(".ph").forEach(el=>{
+    const go=()=>{ const r=PHRASES[+el.dataset.ci][1][+el.dataset.ri]; if(r[0]==="TABLE") openShow({table:true}); else openShow({k:r[0],g:r[1],e:r[2],p:r[3]}); };
+    el.onclick=go; el.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } };
+  });
+}
+$("#foodBtn").onclick=()=>{
+  const m=$("#foodMenu");
+  if(!m.innerHTML) m.innerHTML=menuHtml(MENU_DICT.split("[메뉴판에 자주 나오는 낱말]")[0],true);
+  const hidden=m.classList.toggle("hide");
+  $("#foodBtn").textContent = hidden ? "🍽️ 음식 고르기 (사진 보고 주문)" : "🍽️ 음식 목록 접기";
+  if(!hidden) loadDictImages();
+};
+
+/* 크게 보여주기 화면 */
+let showState=null;
+function splitOrig(orig){
+  const parts=String(orig||"").split(/,\s*/); const isGr=t=>/[\u0370-\u03FF\u1F00-\u1FFF]/.test(t);
+  const gr=parts.filter(isGr).join(", "), en=parts.filter(t=>!isGr(t)).join(", ");
+  return {gr,en};
+}
+function paintShow(){
+  const s=showState; if(!s) return;
+  let g=s.g, e=s.e, k=s.k, p=s.p||"";
+  if(s.table){ const t=tablePhrase(s.n); g=t.g; e=t.e; k=t.k; p=t.p; }
+  $("#sG").textContent=g||e||k; $("#sE").textContent=g?e:""; $("#sE").classList.toggle("hide",!g||!e);
+  $("#sK").textContent=k; $("#sP").textContent=p?`발음: ${p}`:""; $("#sP").classList.toggle("hide",!p);
+  $("#sQ").classList.toggle("hide",!s.food); $("#sQ").textContent=`× ${s.n}`;
+  $("#sOrder").classList.toggle("hide",!s.food);
+  $("#sCtl").classList.toggle("hide",!(s.food||s.table));
+  $("#sCtlLabel").textContent = s.table ? `${s.n}명` : `${s.k} ${s.n}개`;
+  const im=$("#sImg"); if(s.img){ im.src=s.img; im.alt=k+" 사진"; im.classList.remove("hide"); } else { im.removeAttribute("src"); im.classList.add("hide"); }
+  const src=$("#sSrc"); if(s.page){ src.href=s.page; src.classList.remove("hide"); } else src.classList.add("hide");
+}
+function openShow(o){
+  showState={n:1,...o};
+  if(o.table) showState.n=tableN();
+  if(o.food){ let cache={}; try{ cache=JSON.parse(localStorage.getItem(IMG_CACHE_KEY)||"{}"); }catch(e){} const c=cache[o.k]; if(c){ showState.img=c.src; showState.page=c.page; } }
+  paintShow(); $("#showScreen").classList.add("on"); document.body.style.overflow="hidden";
+}
+function closeShow(){ $("#showScreen").classList.remove("on"); document.body.style.overflow=""; try{ speechSynthesis.cancel(); }catch(e){} if(curTab==="talk") renderTalk(); }
+$("#sClose").onclick=closeShow;
+$("#sMinus").onclick=()=>{ const s=showState; if(s.table){ s.n=Math.max(2,s.n-1); localStorage.setItem("tableN",s.n); $("#talkList").dataset.done=""; } else s.n=Math.max(1,s.n-1); paintShow(); };
+$("#sPlus").onclick=()=>{ const s=showState; if(s.table){ s.n=Math.min(6,s.n+1); localStorage.setItem("tableN",s.n); $("#talkList").dataset.done=""; } else s.n=Math.min(9,s.n+1); paintShow(); };
+
+/* 소리로 읽어주기 (폰에 있는 음성, 무료) */
+let grVoice=null, voiceWarned=false;
+function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); grVoice=vs.find(v=>/^el(-|_|$)/i.test(v.lang))||null; }catch(e){} }
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
+function speak(text, lang){
+  if(!("speechSynthesis" in window)){ toast("이 폰에서는 읽어주기를 쓸 수 없어요"); return; }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.lang=lang||"el-GR"; u.rate=0.85;
+  if((lang||"el-GR").startsWith("el")){ if(grVoice) u.voice=grVoice; else if(!voiceWarned){ voiceWarned=true; toast("그리스어 음성이 없으면 발음이 어색할 수 있어요"); } }
+  speechSynthesis.speak(u);
+}
+$("#sSay").onclick=()=>{
+  const s=showState; if(!s) return;
+  if(s.table) return speak(tablePhrase(s.n).g);
+  if(s.food){ const base=s.g||s.e; const txt=`${base}. Θα ήθελα αυτό, παρακαλώ.${s.n>1?" "+COUNT_GR[s.n]+".":""}`; return speak(s.g?txt:`${s.e}. I'd like this, please.${s.n>1?" "+s.n+".":""}`, s.g?"el-GR":"en-US"); }
+  if(s.g) speak(s.g); else if(s.e) speak(s.e,"en-US");
+};
+
+/* 메뉴(사전·가게 메뉴)에서 음식을 누르면 '이거 주세요' 화면 */
+function onMenuItem(el){ const {gr,en}=splitOrig(el.dataset.orig); openShow({food:true,k:el.dataset.ko,g:gr,e:en}); }
+document.addEventListener("click",e=>{ const el=e.target.closest(".menu .mi[data-ko]"); if(el) onMenuItem(el); });
+document.addEventListener("keydown",e=>{ if(e.key!=="Enter"&&e.key!==" ") return; const el=e.target.closest&&e.target.closest(".menu .mi[data-ko]"); if(el){ e.preventDefault(); onMenuItem(el); } });
+
 /* ───────── 상단: D-day, 시계 ───────── */
 function tickHeader(){
   const now=Date.now();
@@ -558,7 +740,7 @@ $("#bigBtn").onclick=()=>applyBig(!document.documentElement.classList.contains("
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>{
   curTab=b.dataset.tab;
   document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));
-  ["plan","saved","info"].forEach(t=>$("#tab-"+t).classList.toggle("hide",t!==curTab));
+  ["plan","saved","talk","info"].forEach(t=>$("#tab-"+t).classList.toggle("hide",t!==curTab));
   window.scrollTo(0,0); render();
 });
 
@@ -701,7 +883,7 @@ function renderInfo(){
 }
 
 function render(){
-  if(curTab==="plan") renderPlan(); else if(curTab==="saved") renderSaved(); else renderInfo();
+  if(curTab==="plan") renderPlan(); else if(curTab==="saved") renderSaved(); else if(curTab==="talk") renderTalk(); else renderInfo();
   const lb=+(localStorage.getItem("lastBackupAt")||0);
   $("#backupBanner").classList.toggle("show", isEditor && Date.now()-lb>7*864e5);
   $("#footer").textContent = isEditor ? "편집 모드예요 · 고친 내용은 가족 화면에 바로 반영돼요" : "보기 전용 화면이에요 · 편집은 정해진 계정만 할 수 있어요";
