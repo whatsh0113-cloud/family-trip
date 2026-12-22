@@ -328,6 +328,8 @@ const firebaseConfig = {
   appId: "1:216387828752:web:4764d1b6c2c62297801e95"
 };
 const TRIP = "athens2027";
+// 구글지도 짧은 공유 링크(maps.app.goo.gl)를 대신 열어 위치를 알려주는 도우미 주소 (Google Apps Script 웹 앱)
+const LINK_HELPER = "";
 const DAYS = ["2027-02-05","2027-02-06","2027-02-07","2027-02-08","2027-02-09","2027-02-10","2027-02-11","2027-02-12"];
 const WEEK = ["일","월","화","수","목","금","토"];
 const PERIODS = ["오전","오후","저녁","종일"];
@@ -958,7 +960,7 @@ function makePicker(box, initial, label, autoQuery){
   box.innerHTML=`<label>${label}</label>
     <input class="pkName" placeholder="장소 이름 (예: 아크로폴리스 박물관)" value="${esc(cur?.name||"")}">
     <div class="btns" style="margin-top:6px"><button type="button" class="btn pkFind">🔎 위치 찾기</button><button type="button" class="btn pkClear">위치 지우기</button></div>
-    <div class="f" style="margin:8px 0 0"><input class="pkLink" placeholder="또는 구글지도 링크 붙여넣기"></div>
+    <div class="f" style="margin:8px 0 0"><textarea class="pkLink" rows="2" style="min-height:0" placeholder="또는 구글지도 [공유] 링크 붙여넣기 (maps.app.goo.gl/…)"></textarea></div>
     <div class="results pkRes"></div>
     <div class="locnow pkNow"></div>
     <div class="pickmap pkMap"></div>
@@ -984,14 +986,38 @@ function makePicker(box, initial, label, autoQuery){
   };
   q(".pkFind").onclick=()=>{ const name=q(".pkName").value.trim(); if(!name){ toast("장소 이름을 먼저 적어주세요"); return; } doFind(name); };
   if(autoQuery) setTimeout(()=>doFind(autoQuery),300);
-  q(".pkLink").oninput=()=>{
-    const v=q(".pkLink").value.trim(); if(!v) return;
-    const m=v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/);
-    if(m){ place(m[1],m[2]); toast("링크에서 위치를 찾았어요"); }
-    else if(/goo\.gl|app\.goo/.test(v)) toast("짧은 링크는 위치를 못 읽어요. 이름으로 찾거나 지도를 눌러주세요.");
-    const nm=decodeURIComponent((v.match(/\/place\/([^/@]+)/)||[])[1]||"").replace(/\+/g," ");
-    if(nm && !q(".pkName").value.trim()) q(".pkName").value=nm;
+  const COORD=v=>v.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||v.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||v.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/);
+  const nameFromUrl=u=>decodeURIComponent((u.match(/\/place\/([^/@?]+)/)||[])[1]||"").replace(/\+/g," ");
+  const qFromUrl=u=>{ try{ const x=new URL(u); return x.searchParams.get("q")||x.searchParams.get("query")||""; }catch(e){ return ""; } };
+  let linkTimer=null, lastLink="";
+  const handleLink=async()=>{
+    const text=q(".pkLink").value.trim(); if(!text||text===lastLink) return; lastLink=text;
+    const url=(text.match(/https?:\/\/[^\s<>"']+/)||[])[0]||"";
+    const lines=text.replace(url,"").split(/\r?\n/).map(t=>t.trim()).filter(Boolean);
+    const shareName=lines[0]||"", shareAddr=lines.slice(1).join(" ");
+    const setName=nm=>{ if(nm && !q(".pkName").value.trim()) q(".pkName").value=nm; };
+    // 1) 긴 링크: 링크 안에 위치가 들어 있음
+    const m=url&&COORD(url);
+    if(m){ setName(nameFromUrl(url)||shareName); place(m[1],m[2]); toast("링크에서 위치를 찾았어요"); return; }
+    // 2) 짧은 공유 링크: 도우미(구글 Apps Script)가 대신 열어봄
+    if(url && /goo\.gl|g\.co\//.test(url)){
+      if(LINK_HELPER){
+        q(".pkRes").innerHTML=`<div class="small muted">공유 링크에서 위치를 읽는 중…</div>`;
+        try{
+          const r=await fetch(`${LINK_HELPER}?url=${encodeURIComponent(url)}`); const js=await r.json();
+          if(js.lat!=null && js.lng!=null){ setName(js.name||shareName); place(js.lat,js.lng); q(".pkRes").innerHTML=""; toast("공유 링크에서 위치를 찾았어요"); return; }
+          const qq=(js.url&&(nameFromUrl(js.url)||qFromUrl(js.url)))||"";
+          if(qq){ setName(js.name||shareName||qq); doFind(qq); return; }
+        }catch(e){ console.warn(e); }
+      }
+      // 3) 도우미가 없거나 실패하면: 공유 글에 붙어 온 이름·주소로 찾기
+      if(shareAddr||shareName){ setName(shareName); doFind(shareAddr||shareName); return; }
+      q(".pkRes").innerHTML=`<div class="small muted">링크만으로는 위치를 못 읽었어요. 위에 가게 이름을 적고 [위치 찾기]를 누르거나, 지도를 눌러주세요.</div>`;
+      return;
+    }
+    if(!url && text){ setName(shareName); doFind(shareAddr||shareName); }
   };
+  q(".pkLink").oninput=()=>{ clearTimeout(linkTimer); linkTimer=setTimeout(handleLink,450); };
   q(".pkClear").onclick=()=>{ cur=null; if(mk){ mk.remove(); mk=null; } setNow(); };
   setNow();
   return ()=>{ const name=q(".pkName").value.trim(); if(hasLoc(cur)) return {name, lat:cur.lat, lng:cur.lng}; return name?{name}:null; };
