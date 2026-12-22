@@ -125,7 +125,15 @@ body.editor .addbtn{display:block}
 .menu .mh:first-child{margin-top:0}
 .menu .mi{display:flex;justify-content:space-between;gap:10px;padding:7px 0 3px;border-top:1px dashed var(--line)}
 .menu .mh + .mi,.menu .mi:first-child{border-top:0}
+.menu .mi{align-items:center}
+.menu .mt{flex:1;min-width:0}
+.menu .mimg{flex-shrink:0;width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--line);display:block}
+.menu .mimg img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .3s}
+.menu .mimg.on img{opacity:1}
+html.big .menu .mimg{width:76px;height:76px}
 .menu .mk{font-weight:700;font-size:.98rem}
+.menu .mi:has(.mimg) + .md{padding-left:74px}
+html.big .menu .mi:has(.mimg) + .md{padding-left:86px}
 .menu .mo{display:block;font-weight:500;font-size:.78rem;color:var(--muted)}
 .menu .mp{flex-shrink:0;font-weight:700;color:var(--accent)}
 .menu .md{font-size:.8rem;color:var(--muted);margin:0 0 4px}
@@ -193,7 +201,8 @@ footer{text-align:center;color:var(--muted);font-size:.75rem;margin:28px 0 10px}
     <div id="infoList"></div>
     <div class="card"><details class="dict"><summary>🍽️ 그리스 음식 메뉴 사전</summary>
       <div class="small muted" style="margin-top:6px">그리스 식당 메뉴판에 자주 나오는 음식과 낱말이에요. 한국어 (영어, 그리스어) 순서예요.</div>
-      <div class="menu" id="dictMenu"></div></details></div>
+      <div class="menu" id="dictMenu"></div>
+      <div class="small muted" style="margin-top:6px">사진: 위키백과(Wikimedia Commons) · 사진을 누르면 출처가 열려요. 식당마다 실제 모양은 조금 다를 수 있어요.</div></details></div>
     <div class="card"><h3>🕐 시차</h3><div class="txt">아테네가 한국보다 7시간 느려요.
 아테네 낮 12시 = 한국 저녁 7시</div></div>
     <div class="card editonly hide" id="backupCard">
@@ -433,7 +442,52 @@ const MENU_DICT = `[전채·샐러드]
 1인분 (Portion, μερίδα)
 1kg당 가격 (Per kilo, το κιλό)`;
 
-function menuHtml(text){
+/* 메뉴 사전 사진: 위키백과 문서 제목(앞에 ?가 붙으면 검색어) */
+const DICT_WIKI = {
+  "그릭 샐러드":"Greek salad", "차지키":"Tzatziki", "타라모살라타":"Taramasalata", "멜리차노살라타":"?Melitzanosalata eggplant dip",
+  "파바":"?Fava Greek yellow split pea puree", "돌마데스":"Dolma", "사가나키":"Saganaki", "스파나코피타":"Spanakopita",
+  "티로피타":"Tiropita", "호르타":"?Horta Greek boiled greens", "감자튀김":"French fries",
+  "수블라키":"Souvlaki", "기로스":"Gyros", "무사카":"Moussaka", "파스티치오":"Pastitsio", "비프테키":"?Biftekia Greek patty",
+  "케프테데스":"?Keftedes Greek meatballs", "양갈비":"?Lamb chops grilled", "클레프티코":"Kleftiko", "스티파도":"Stifado", "게미스타":"Gemista",
+  "오징어 튀김":"?Fried calamari squid", "문어 구이":"Octopus as food", "새우 사가나키":"?Shrimp saganaki", "정어리 구이":"Sardines as food",
+  "꿀 요거트":"Strained yogurt", "바클라바":"Baklava", "루쿠마데스":"Loukoumades", "갈락토부레코":"Galaktoboureko",
+  "그리스 커피":"?Greek coffee briki", "프레도 에스프레소":"?Freddo espresso"
+};
+const IMG_CACHE_KEY="dictImg_v1";
+async function loadDictImages(){
+  let cache={}; try{ cache=JSON.parse(localStorage.getItem(IMG_CACHE_KEY)||"{}"); }catch(e){}
+  const apply=()=>document.querySelectorAll("#dictMenu .mimg[data-k]").forEach(a=>{ const c=cache[a.dataset.k]; if(c&&c.src){ a.href=c.page; a.querySelector("img").src=c.src; a.classList.add("on"); } });
+  apply();
+  const need=Object.keys(DICT_WIKI).filter(k=>!cache[k]);
+  if(!need.length) return;
+  const API="https://en.wikipedia.org/w/api.php?format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=240";
+  // 1) 문서 제목으로 한꺼번에
+  const titled=need.filter(k=>!DICT_WIKI[k].startsWith("?"));
+  try{
+    if(titled.length){
+      const r=await fetch(`${API}&action=query&redirects=1&titles=${encodeURIComponent(titled.map(k=>DICT_WIKI[k]).join("|"))}`);
+      const js=await r.json(); const q=js.query||{};
+      const map={}; (q.normalized||[]).forEach(n=>map[n.from]=n.to); (q.redirects||[]).forEach(n=>map[n.from]=n.to);
+      const pages=Object.values(q.pages||{});
+      titled.forEach(k=>{ let t=DICT_WIKI[k]; t=map[t]||t; t=map[t]||t; const p=pages.find(x=>x.title===t);
+        if(p&&p.thumbnail) cache[k]={src:p.thumbnail.source, page:"https://en.wikipedia.org/wiki/"+encodeURIComponent(p.title.replace(/ /g,"_"))}; });
+    }
+  }catch(e){ console.warn(e); }
+  // 2) 못 찾은 것은 검색으로 (하나씩)
+  for(const k of need.filter(k=>!cache[k])){
+    const term=DICT_WIKI[k].replace(/^\?/,"");
+    try{
+      const r=await fetch(`${API}&action=query&generator=search&gsrlimit=3&gsrsearch=${encodeURIComponent(term)}`);
+      const js=await r.json(); const pages=Object.values(js.query?.pages||{}).sort((a,b)=>a.index-b.index);
+      const p=pages.find(x=>x.thumbnail);
+      if(p) cache[k]={src:p.thumbnail.source, page:"https://en.wikipedia.org/wiki/"+encodeURIComponent(p.title.replace(/ /g,"_"))};
+    }catch(e){ console.warn(e); }
+  }
+  try{ localStorage.setItem(IMG_CACHE_KEY,JSON.stringify(cache)); }catch(e){}
+  apply();
+}
+
+function menuHtml(text, withImg){
   const out=[];
   String(text||"").split(/\r?\n/).forEach(raw=>{
     const line=raw.trim(); if(!line) return;
@@ -444,7 +498,8 @@ function menuHtml(text){
     if((m=line.match(/^(.*?)\s*[—–]\s*(.+)$/))) { name=m[1]; price=m[2]; }
     let ko=name, orig="";
     if((m=name.match(/^(.*?)\s*\((.+)\)\s*$/))) { ko=m[1]; orig=m[2]; }
-    out.push(`<div class="mi"><div><span class="mk">${esc(ko)}</span>${orig?`<span class="mo">${esc(orig)}</span>`:""}</div>${price?`<div class="mp">${esc(price)}</div>`:""}</div>`);
+    const img = withImg && DICT_WIKI[ko] ? `<a class="mimg" data-k="${esc(ko)}" target="_blank" rel="noopener"><img alt="${esc(ko)} 사진" loading="lazy"></a>` : "";
+    out.push(`<div class="mi">${img}<div class="mt"><span class="mk">${esc(ko)}</span>${orig?`<span class="mo">${esc(orig)}</span>`:""}</div>${price?`<div class="mp">${esc(price)}</div>`:""}</div>`);
   });
   return out.join("");
 }
@@ -640,7 +695,7 @@ function renderInfo(){
   $("#infoList").querySelectorAll("[data-infocancel]").forEach(b=>b.onclick=()=>renderInfo());
   $("#infoList").querySelectorAll("[data-infosave]").forEach(b=>b.onclick=()=>saveInfo(b.dataset.infosave));
   $("#backupCard").classList.toggle("hide",!isEditor);
-  if(!$("#dictMenu").innerHTML) $("#dictMenu").innerHTML=menuHtml(MENU_DICT);
+  if(!$("#dictMenu").innerHTML){ $("#dictMenu").innerHTML=menuHtml(MENU_DICT,true); }
   const lb=localStorage.getItem("lastBackupAt");
   $("#lastBackup").textContent= lb ? `마지막 백업: ${fmtKST(+lb)}` : "아직 이 기기에서 백업한 적이 없어요.";
 }
@@ -875,6 +930,7 @@ $("#restoreFile").onchange=async e=>{
 };
 
 /* ───────── 시작 ───────── */
+document.querySelector("details.dict").addEventListener("toggle",e=>{ if(e.target.open) loadDictImages(); });
 try{ applyBig(localStorage.getItem("bigText")==="1"); }catch(e){}
 render();
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
