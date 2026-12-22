@@ -977,9 +977,9 @@ function makePicker(box, initial, label, autoQuery){
   const doFind=async(name)=>{
     q(".pkRes").innerHTML=`<div class="small muted">찾는 중…</div>`;
     try{
-      const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gr&accept-language=ko,en&q=${encodeURIComponent(name)}`);
+      const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gr,kr&accept-language=ko,en&q=${encodeURIComponent(name)}`);
       const js=await r.json();
-      if(!js.length){ q(".pkRes").innerHTML=`<div class="small muted">못 찾았어요. 영어 이름으로 찾거나, 지도를 직접 눌러주세요.</div>`; return; }
+      if(!js.length){ q(".pkRes").innerHTML=`<div class="small muted">못 찾았어요. 영어 이름이나 주소로 찾거나, 지도를 직접 눌러주세요.</div>`; return; }
       q(".pkRes").innerHTML=js.map((x,i)=>`<button type="button" data-i="${i}">${esc(x.display_name)}</button>`).join("");
       q(".pkRes").querySelectorAll("button").forEach(b=>b.onclick=()=>{ const x=js[+b.dataset.i]; place(x.lat,x.lon); q(".pkRes").innerHTML=""; });
     }catch(e){ q(".pkRes").innerHTML=`<div class="small muted">찾기에 실패했어요. 지도를 직접 눌러주세요.</div>`; }
@@ -1006,9 +1006,10 @@ function makePicker(box, initial, label, autoQuery){
         try{
           const r=await fetch(`${LINK_HELPER}?url=${encodeURIComponent(url)}`); const js=await r.json();
           if(js.lat!=null && js.lng!=null){ setName(js.name||shareName); place(js.lat,js.lng); q(".pkRes").innerHTML=""; toast("공유 링크에서 위치를 찾았어요"); return; }
-          const qq=(js.url&&(nameFromUrl(js.url)||qFromUrl(js.url)))||"";
-          if(qq){ setName(js.name||shareName||qq); doFind(qq); return; }
-        }catch(e){ console.warn(e); }
+          const qq=js.name||(js.url&&(nameFromUrl(js.url)||qFromUrl(js.url)))||"";
+          if(qq){ setName(qq||shareName); toast("링크에서 이름만 읽었어요. 아래 후보 중 맞는 곳을 눌러주세요"); doFind(qq); return; }
+          if(js.error){ q(".pkRes").innerHTML=`<div class="small muted">도우미가 링크를 못 읽었어요 (${esc(js.error)}). 가게 이름을 적고 [위치 찾기]를 눌러주세요.</div>`; return; }
+        }catch(e){ console.warn(e); toast("도우미에 연결하지 못했어요"); }
       }
       // 3) 도우미가 없거나 실패하면: 공유 글에 붙어 온 이름·주소로 찾기
       if(shareAddr||shareName){ setName(shareName); doFind(shareAddr||shareName); return; }
